@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handleliste – Hvaler</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #faf9f6; color: #2c2c2c; padding: 20px; max-width: 600px; margin: auto; }
+  h1 { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 0.82rem; color: #888; margin-bottom: 20px; }
+  .section { background: white; border-radius: 12px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .section-header { padding: 10px 16px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: white; display: flex; justify-content: space-between; }
+  .progress-bar { height: 4px; background: #f0f0f0; }
+  .progress-fill { height: 4px; transition: width 0.3s; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .item:last-child { border-bottom: none; }
+  .item.checked { opacity: 0.4; }
+  .item.checked .item-name { text-decoration: line-through; }
+  .checkbox { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ddd; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; }
+  .item.checked .checkbox { background: #aaa; border-color: #aaa; color: white; }
+  .item-name { flex: 1; font-size: 0.93rem; }
+  .note { font-size: 0.75rem; color: #aaa; display: block; }
+  .item-qty { font-size: 0.82rem; color: #999; font-style: italic; white-space: nowrap; }
+  .summary { text-align: center; padding: 14px; font-size: 0.82rem; color: #999; }
+  .summary b { color: #555; }
+</style>
+</head>
+<body>
+<h1>🛒 Handleliste – Hvaler</h1>
+<p class="subtitle">4 voksne · Ribs, entrecôte, bearnaise, caprese, tabbouleh, potetbåter</p>
+<div id="list"></div>
+<div class="summary" id="summary"></div>
+<script>
+const sections = [
+  { label: "🥩 Kjøtt", color: "#c0392b", items: [
+    { name: "Entrecôte", qty: "ca. 1 kg", note: "200–250g per person" },
+    { name: "Spareribs (ekstra)", qty: "500g–1 kg", note: "Har 1 kg fra før – vurder å supplere" }
+  ]},
+  { label: "🥗 Tabbouleh", color: "#27ae60", items: [
+    { name: "Bulgur", qty: "250g" },
+    { name: "Fersk persille", qty: "2 store bunter" },
+    { name: "Fersk mynte", qty: "1 bunt" },
+    { name: "Tomater", qty: "4 stk" },
+    { name: "Agurk", qty: "1 stk" },
+    { name: "Vårløk", qty: "1 bunt" },
+    { name: "Sitroner", qty: "3 stk" },
+    { name: "Olivenolje", qty: "1 flaske (hvis ikke har)" }
+  ]},
+  { label: "🍅 Mozzarella caprese", color: "#e67e22", items: [
+    { name: "Mozzarella di bufala", qty: "2 × 125g" },
+    { name: "Store, modne tomater", qty: "4–5 stk" },
+    { name: "Fersk basilikum", qty: "1 bunt" },
+    { name: "Flaksalt", qty: "liten pakke" },
+    { name: "Balsamicoreduksjon", qty: "valgfritt" }
+  ]},
+  { label: "🧈 Bearnaise", color: "#8e44ad", items: [
+    { name: "Smør", qty: "250g" },
+    { name: "Egg", qty: "6-pakke", note: "Trenger 4 eggeplommer" },
+    { name: "Fersk estragon", qty: "1 bunt" },
+    { name: "Hvit vineddik", qty: "liten flaske" },
+    { name: "Sjalottløk", qty: "3–4 stk" },
+    { name: "Hvite pepperkorn", qty: "liten pose" }
+  ]},
+  { label: "🥔 Potetbåter", color: "#c8890a", items: [
+    { name: "Faste poteter / mandelpoteter", qty: "1,5 kg" },
+    { name: "Hvitløk", qty: "1 hode" },
+    { name: "Rosmarin", qty: "fersk eller tørr" },
+    { name: "Paprikapulver", qty: "hvis ikke har" }
+  ]},
+  { label: "🍖 Ribs-rub & glaze", color: "#7f3f00", items: [
+    { name: "Brunt sukker", qty: "liten pakke" },
+    { name: "Røkt paprikapulver", qty: "hvis ikke har" },
+    { name: "Cayennepepper", qty: "hvis ikke har" },
+    { name: "BBQ-saus", qty: "1 flaske (eller lag selv)" }
+  ]},
+  { label: "🍞 Brød & annet", color: "#2980b9", items: [
+    { name: "Godt brød / baguette", qty: "2 stk", note: "Til caprese og tabbouleh" },
+    { name: "Salt & pepper", qty: "standard" }
+  ]}
+];
+
+let state = {};
+sections.forEach((s, si) => s.items.forEach((_, ii) => state[`${si}-${ii}`] = false));
+
+function render() {
+  const allIds = Object.keys(state);
+  const checked = allIds.filter(id => state[id]).length;
+  document.getElementById('list').innerHTML = sections.map((s, si) => {
+    const done = s.items.filter((_, ii) => state[`${si}-${ii}`]).length;
+    const pct = (done / s.items.length * 100).toFixed(0);
+    return `<div class="section">
+      <div class="section-header" style="background:${s.color}">
+        <span>${s.label}</span><span style="opacity:.75;font-size:.75rem">${done}/${s.items.length}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${s.color}88"></div></div>
+      ${s.items.map((item, ii) => {
+        const id = `${si}-${ii}`, chk = state[id];
+        return `<div class="item ${chk?'checked':''}" onclick="toggle('${id}')">
+          <div class="checkbox">${chk?'✓':''}</div>
+          <div class="item-name">${item.name}${item.note?`<span class="note">${item.note}</span>`:''}</div>
+          <div class="item-qty">${item.qty}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+  document.getElementById('summary').innerHTML = `<b>${checked}</b> av <b>${allIds.length}</b> varer krysset av`;
+}
+window.toggle = id => { state[id] = !state[id]; render(); };
+render();
+</script>
+</body>
+</html>
